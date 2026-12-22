@@ -1,0 +1,51 @@
+name: Pipeline ANP
+
+on:
+  schedule:
+    - cron: "17 9 * * 1" # toda segunda, 6h17 de Brasília
+  workflow_dispatch: # deixo rodar na mão também
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pipeline-anp
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      # a máquina começa vazia, então trago de volta os dados da última execução
+      - name: Restaurar dados
+        run: |
+          if gh release view dados > /dev/null 2>&1; then
+            gh release download dados --pattern data.tar.gz
+            tar -xzf data.tar.gz
+          else
+            echo "Primeira execução, começo do zero."
+          fi
+
+      - name: Rodar pipeline
+        run: python src/pipeline.py
+
+      - name: Guardar dados
+        run: |
+          tar -czf data.tar.gz data
+          gh release view dados > /dev/null 2>&1 || gh release create dados \
+            --title "Dados atualizados" \
+            --notes "Banco DuckDB com o modelo estrela, atualizado pelo GitHub Actions."
+          gh release upload dados data.tar.gz data/gold/combustiveis.duckdb --clobber
