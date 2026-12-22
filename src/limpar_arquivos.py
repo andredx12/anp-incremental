@@ -41,7 +41,7 @@ def limpar(caminho):
     df["valor_venda"] = pd.to_numeric(
         df["valor_venda"].str.replace(",", ".", regex=False), errors="coerce"
     )
-    
+    df["unidade"] = df["unidade"].replace({"R$ / m3": "R$ / m³"})
     # removo só cópias idênticas: preços diferentes no mesmo dia continuam barrados na validação
     antes = len(df)
     df = df.drop_duplicates()
