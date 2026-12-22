@@ -1,0 +1,6 @@
+# dados baixados pelo pipeline
+data/
+
+# python
+__pycache__/
+.venv/
